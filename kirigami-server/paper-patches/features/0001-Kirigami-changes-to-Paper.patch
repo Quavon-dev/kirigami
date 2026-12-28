@@ -118,10 +118,10 @@ index 69cdd304d255d52c9b7dc9b6a33ffdb630b79abe..dd3dfc5383b11486ada90aa29ef2a655
      }
  }
 diff --git a/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java b/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
-index 2625ff0d8fa1fb2b5166326dc729bc41b054779b..bfd829562c2415bbb18b649164161236ccd9ccd3 100644
+index bc832d6d477069bb349a427866d1678855fe928e..2d0911d70ddbd15cb187f5ffb502027ea72d9ee2 100644
 --- a/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
 +++ b/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
-@@ -20,27 +20,27 @@ public class PaperCustomGoal<T extends Mob> extends net.minecraft.world.entity.a
+@@ -17,27 +17,27 @@ public class PaperCustomGoal<T extends Mob> extends net.minecraft.world.entity.a
  
      @Override
      public boolean canUse() {
@@ -193,7 +193,7 @@ index e81dcd83d0e74969a7bab09ea09d349be5f0a741..353cd66915b6a95bf6c66e368a535fe1
  
      private static void registerInternalCommand(final LiteralCommandNode<CommandSourceStack> node, final String namespace, final String description, final List<String> aliases, final Set<CommandRegistrationFlag> flags) {
 diff --git a/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java b/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
-index 0b35a293f3436bcf8a39c4f07a88340cd9d33bcb..1483691e2e462719fb5e4d106cecf510201bd1de 100644
+index 014f8488af19ba4c95365d6867784e76406c9165..e1f39a6d51ec64485e3699811d5106acf8849f9c 100644
 --- a/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java
 @@ -169,16 +169,16 @@ public class GlobalConfiguration extends ConfigurationPart {
@@ -219,10 +219,10 @@ index 0b35a293f3436bcf8a39c4f07a88340cd9d33bcb..1483691e2e462719fb5e4d106cecf510
          public boolean skipVanillaDamageTickWhenShieldBlocked = false;
          @Comment("This setting controls if equipment should be updated when handling certain player actions.")
 diff --git a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7db8cac4c8 100644
+index 884b1cb0abaa629f8f000a6345199a663243923b..b2df2c92167c5a5faaf71d76e012b0c0dda7cb49 100644
 --- a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-@@ -177,7 +177,7 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -178,7 +178,7 @@ public class WorldConfiguration extends ConfigurationPart {
              public boolean filterBadTileEntityNbtFromFallingBlocks = true;
              public List<NbtPathArgument.NbtPath> filteredEntityTagNbtPaths = NbtPathSerializer.fromString(List.of("Pos", "Motion", "sleeping_pos"));
              public boolean disableMobSpawnerSpawnEggTransformation = false;
@@ -231,7 +231,7 @@ index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7d
              public boolean scanForLegacyEnderDragon = true;
              @MergeMap
              public Reference2IntMap<MobCategory> spawnLimits = Util.make(new Reference2IntOpenHashMap<>(NaturalSpawner.SPAWNING_CATEGORIES.length), map -> Arrays.stream(NaturalSpawner.SPAWNING_CATEGORIES).forEach(mobCategory -> map.put(mobCategory, -1)));
-@@ -251,7 +251,7 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -252,7 +252,7 @@ public class WorldConfiguration extends ConfigurationPart {
              @BelowZeroToEmpty
              public DoubleOr.Default skeletonHorseThunderSpawnChance = DoubleOr.Default.USE_DEFAULT;
              public boolean ironGolemsCanSpawnInAir = false;
@@ -240,7 +240,7 @@ index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7d
              @BelowZeroToEmpty
              public IntOr.Default monsterSpawnMaxLightLevel = IntOr.Default.USE_DEFAULT;
              public DuplicateUUID duplicateUuid;
-@@ -295,8 +295,8 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -296,8 +296,8 @@ public class WorldConfiguration extends ConfigurationPart {
  
              public boolean disableCreeperLingeringEffect = false;
              public boolean enderDragonsDeathAlwaysPlacesDragonEgg = false;
@@ -251,7 +251,7 @@ index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7d
              public int playerInsomniaStartTicks = 72000;
              public int phantomsSpawnAttemptMinSeconds = 60;
              public int phantomsSpawnAttemptMaxSeconds = 119;
-@@ -334,9 +334,9 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -335,9 +335,9 @@ public class WorldConfiguration extends ConfigurationPart {
              }
  
              @Comment("Adds a cooldown to bees being released after a failed release, which can occur if the hive is blocked or it being night.")
@@ -263,7 +263,7 @@ index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7d
              @Comment("If specified, this setting controls how often to tick inactive mobs' goal selectors. Higher values reduce the performance impact of ticking mobs that are far away. Measured in ticks.")
              public IntOr.Disabled inactiveMobGoalSelectorThrottleRate = IntOr.Disabled.DISABLED;
          }
-@@ -479,7 +479,7 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -485,7 +485,7 @@ public class WorldConfiguration extends ConfigurationPart {
      public UnsupportedSettings unsupportedSettings;
  
      public class UnsupportedSettings extends ConfigurationPart {
@@ -272,7 +272,7 @@ index 748f0e667a5468335e546e846e59dc5d0c63a15b..36e7e283e65ff9861cdade8a94b92d7d
          public boolean disableWorldTickingWhenEmpty = false;
          public Ticking ticking;
  
-@@ -504,8 +504,8 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -510,8 +510,8 @@ public class WorldConfiguration extends ConfigurationPart {
          public boolean allowVehicleCollisions = true;
          public boolean fixClimbingBypassingCrammingRule = false;
          @RequiresSpigotInitialization(MaxEntityCollisionsInitializer.class)

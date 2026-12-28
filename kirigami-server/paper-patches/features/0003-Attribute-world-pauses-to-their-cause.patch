@@ -5,10 +5,10 @@ Subject: [PATCH] Attribute world pauses to their cause
 
 
 diff --git a/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java b/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
-index bfd829562c2415bbb18b649164161236ccd9ccd3..219391b39f8679519b5ac9ce8708bc92bbbf0a9c 100644
+index 2d0911d70ddbd15cb187f5ffb502027ea72d9ee2..75a6f7ff9cc87e8431ff339e2890918cd885588b 100644
 --- a/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
 +++ b/src/main/java/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
-@@ -20,27 +20,27 @@ public class PaperCustomGoal<T extends Mob> extends net.minecraft.world.entity.a
+@@ -17,27 +17,27 @@ public class PaperCustomGoal<T extends Mob> extends net.minecraft.world.entity.a
  
      @Override
      public boolean canUse() {

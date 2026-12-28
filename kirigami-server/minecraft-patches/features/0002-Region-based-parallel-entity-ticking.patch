@@ -127,7 +127,7 @@ index 95ed049dbd8c30f9bf527f4d9ec49250159a6033..3fbcaded195f3069dfcf75ff54098bb7
      }
  
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e5120410eb61c9e 100644
+index 032af705f18c72daa94d6b9afd6bce991d0aa090..6cda4c410a5fc5fc1901e2b8e8b5f953a39c353b 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -206,8 +206,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -150,7 +150,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
  
      @Override
      public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
-@@ -889,8 +891,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -892,8 +894,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              }
  
              io.papermc.paper.entity.activation.ActivationRange.activateEntities(this); // Paper - EAR
@@ -160,7 +160,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
                      entity -> {
                          if (!entity.isRemoved()) {
                              if (!tickRateManager.isEntityFrozen(entity)) {
-@@ -913,8 +914,14 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -916,8 +917,14 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                                  }
                              }
                          }
@@ -177,7 +177,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
              if (this.paperConfig().unsupportedSettings.ticking.blockEntities) { // Paper - option to disable ticking
              profiler.popPush("blockEntities");
              this.tickBlockEntities();
-@@ -971,10 +978,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -974,10 +981,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      // Paper start - optimise random ticking
      private final ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom simpleRandom = new ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom(net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed());
  
@@ -194,7 +194,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
          final boolean doubleTickFluids = !ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC224294();
  
          final ChunkPos cpos = chunk.getPos();
-@@ -1021,7 +1033,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1024,7 +1036,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      // Paper end - optimise random ticking
  
      public void tickChunk(final LevelChunk chunk, final int tickSpeed) {
@@ -203,7 +203,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
          ChunkPos chunkPos = chunk.getPos();
          int minX = chunkPos.getMinBlockX();
          int minZ = chunkPos.getMinBlockZ();
-@@ -1362,7 +1374,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1365,7 +1377,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              fluidState.tick(this, pos, blockState);
          }
          // Paper start - rewrite chunk system
@@ -212,7 +212,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
              ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
          }
          // Paper end - rewrite chunk system
-@@ -1375,7 +1387,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1378,7 +1390,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              state.tick(this, pos, this.random);
          }
          // Paper start - rewrite chunk system
@@ -221,7 +221,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
              ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
          }
          // Paper end - rewrite chunk system
-@@ -1635,6 +1647,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1638,6 +1650,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      // CraftBukkit start
      private boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.@Nullable SpawnReason spawnReason) {
@@ -229,7 +229,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
          org.spigotmc.AsyncCatcher.catchOp("entity add"); // Spigot
          entity.generation = false; // Paper - Don't fire sync event during generation; Reset flag if it was added during a ServerLevel generation process
          // Paper start - extra debug info
-@@ -1857,6 +1870,12 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1860,6 +1873,12 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      @Override
      public void sendBlockUpdated(final BlockPos pos, final BlockState old, final BlockState current, final @Block.UpdateFlags int updateFlags) {
@@ -242,7 +242,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
          if (this.isUpdatingNavigations) {
              String message = "recursive call to sendBlockUpdated";
              Util.logAndPauseIfInIde("recursive call to sendBlockUpdated", new IllegalStateException("recursive call to sendBlockUpdated"));
-@@ -1914,26 +1933,26 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1917,26 +1936,26 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      @Override
      public void updateNeighborsAt(final BlockPos pos, final Block sourceBlock, final @Nullable Orientation orientation) {
          if (captureBlockStates) { return; } // Paper - Cancel all physics during placement
@@ -273,7 +273,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
      }
  
      @Override
-@@ -2047,7 +2066,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2050,7 +2069,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      @Override
      public void blockEvent(final BlockPos pos, final Block block, final int b0, final int b1) {
@@ -283,7 +283,16 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
      }
  
      private void runBlockEvents() {
-@@ -2906,6 +2927,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2576,7 +2597,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 
+     @Override
+     public @Nullable MapItemSavedData getMapData(final MapId id) {
+-        return this.getServer().mapDataCache.get(id); // Paper - Unload unused map data
++        return kirigami.parallel.WorldPause.exclusive("map data access", () -> this.getServer().mapDataCache.get(id)); // Paper - Unload unused map data // MT
+     }
+ 
+     public void setMapData(final MapId id, final MapItemSavedData data) {
+@@ -2883,6 +2904,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      }
  
      public PathTypeCache getPathTypeCache() {
@@ -292,7 +301,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
          return this.pathTypesByPosCache;
      }
  
-@@ -3053,6 +3076,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3030,6 +3053,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      // Paper start - optimize redstone (Alternate Current)
      @Override
      public alternate.current.wire.WireHandler getWireHandler() {
@@ -303,7 +312,7 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..9e46a613ca9c15f33f502b419e512041
      }
      // Paper end - optimize redstone (Alternate Current)
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 267be9e775b8bb8c816c79fb4357a3ef23317b40..57daee986a45700e52c6a30fe3f6ae104c4d6f3b 100644
+index bea975af0b8be42883bac92d0366cf93ebadc0fc..8def501ad283fdacbfa8adf110977af0d29bb53d 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -301,7 +301,7 @@ public abstract class Entity
@@ -315,7 +324,7 @@ index 267be9e775b8bb8c816c79fb4357a3ef23317b40..57daee986a45700e52c6a30fe3f6ae10
      public int tickCount;
      private int remainingFireTicks;
      private final EntityFluidInteraction fluidInteraction = new EntityFluidInteraction(FLUIDS_WITH_CURRENT);
-@@ -5335,6 +5335,17 @@ public abstract class Entity
+@@ -5340,6 +5340,17 @@ public abstract class Entity
  
      @Override
      public final void setRemoved(final Entity.RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.@Nullable Cause cause) { // CraftBukkit - add Bukkit remove cause
@@ -361,8 +370,25 @@ index 3b07e731e8d16c2b71cb55b85163029cf56fd02e..824e9faaee081773936b9f7d99d13598
                  return manager.loadPoiChunk(chunkX, chunkZ).getSectionForVanilla(chunkY);
              }
          }
+diff --git a/net/minecraft/world/entity/decoration/ItemFrame.java b/net/minecraft/world/entity/decoration/ItemFrame.java
+index 1b88b2427d24deae210be9f69da8c5a30e2d08df..79054109e166ec64f058f7fad5d2ec3bd4c40521 100644
+--- a/net/minecraft/world/entity/decoration/ItemFrame.java
++++ b/net/minecraft/world/entity/decoration/ItemFrame.java
+@@ -273,10 +273,12 @@ public class ItemFrame extends HangingEntity {
+     private void removeFramedMap(final ItemStack itemStack) {
+         MapId mapId = this.getFramedMapId(itemStack);
+         if (mapId != null) {
++            kirigami.parallel.WorldPause.exclusiveRun("framed map removal", () -> { // MT
+             MapItemSavedData mapItemSavedData = MapItem.getSavedData(mapId, this.level());
+             if (mapItemSavedData != null) {
+                 mapItemSavedData.removedFromFrame(this.pos, this.getId());
+             }
++            }); // MT
+         }
+     }
+ 
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4f58370d2 100644
+index e5993a8df9efea1f1ace9fa6278e102254ab4fa9..f84225d6d14ff1d27eb984431ac5b54a6cf9874c 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -119,6 +119,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
@@ -391,7 +417,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
      public java.util.ArrayDeque<net.minecraft.world.level.block.RedstoneTorchBlock.Toggle> redstoneUpdateInfos; // Paper - Faster redstone torch rapid clock removal; Move from Map in BlockRedstoneTorch to here
  
      public CraftWorld getWorld() {
-@@ -868,6 +869,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -873,6 +874,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          this.biomeManager = new BiomeManager(this, biomeZoomSeed);
          this.isDebug = isDebug;
          this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
@@ -399,7 +425,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          this.registryAccess = registryAccess;
          this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
          this.damageSources = new DamageSources(registryAccess);
-@@ -1047,6 +1049,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1052,6 +1054,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
      @Override
      public boolean setBlock(final BlockPos pos, final BlockState blockState, final @Block.UpdateFlags int updateFlags, final int updateLimit) {
@@ -407,7 +433,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          // CraftBukkit start - tree generation
          if (this.captureTreeGeneration) {
              // Paper start - Protect Bedrock and End Portal/Frames from being destroyed
-@@ -1272,7 +1275,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1277,7 +1280,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          final @Block.UpdateFlags int updateFlags,
          final int updateLimit
      ) {
@@ -416,7 +442,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
      }
  
      @Override
-@@ -1298,6 +1301,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1303,6 +1306,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
      @Override
      public BlockState getBlockState(final BlockPos pos) {
@@ -424,7 +450,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          // CraftBukkit start - tree generation
          if (this.captureTreeGeneration) {
              CraftBlockState previous = this.capturedBlockStates.get(pos); // Paper
-@@ -1482,6 +1486,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1487,6 +1491,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
      public void addBlockEntityTicker(final TickingBlockEntity ticker) {
          if (!this.paperConfig().unsupportedSettings.ticking.blockEntities) return; // Paper - option to disable ticking
@@ -437,7 +463,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          (this.tickingBlockEntities ? this.pendingBlockEntityTickers : this.blockEntityTickers).add(ticker);
      }
  
-@@ -1499,6 +1509,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1504,6 +1514,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper start - Fix MC-117075 use removeAll
          final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<@Nullable TickingBlockEntity> toRemove = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
          toRemove.add(null);
@@ -447,7 +473,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          for (int tickerIndex = 0; tickerIndex < this.blockEntityTickers.size(); tickerIndex++) {
              final TickingBlockEntity ticker = this.blockEntityTickers.get(tickerIndex);
          // Paper end - Fix MC-117075 use removeAll
-@@ -1529,7 +1542,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1534,7 +1547,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
              entity.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DISCARD);
              // Paper end - Prevent block entity and entity crashes
          }
@@ -456,7 +482,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
      }
  
      // Paper start - Option to prevent armor stands from doing entity lookups
-@@ -2113,6 +2126,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -2118,6 +2131,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          return this.random;
      }
  
@@ -468,7 +494,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
      @Override
      public boolean isStateAtPosition(final BlockPos pos, final Predicate<BlockState> predicate) {
          return predicate.test(this.getBlockState(pos));
-@@ -2126,8 +2144,14 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -2131,8 +2149,14 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      public abstract RecipeAccess recipeAccess();
  
      public BlockPos getBlockRandomPos(final int xo, final int yo, final int zo, final int yMask) {
@@ -484,7 +510,7 @@ index c14996f1d8a9ed77a845a464c1789bab0715741b..1319ec626e91db9477c62a3b279f11d4
          return new BlockPos(xo + (val & 15), yo + (val >> 16 & yMask), zo + (val >> 8 & 15));
      }
  
-@@ -2148,6 +2172,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -2153,6 +2177,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
      @Override
      public long nextSubTickCount() {
@@ -602,20 +628,20 @@ index 5564a54f23aab158b9506325953ec70cab55c961..1ce44a8922a88c412ea1c5d0d7471882
              level.setBlock(pos, state.cycle(STAGE), Block.UPDATE_NONE);
          } else {
 diff --git a/net/minecraft/world/level/block/entity/BlockEntity.java b/net/minecraft/world/level/block/entity/BlockEntity.java
-index ddda24a55201de2136fc6dd2cb863d609925d0ca..16d4542331277d445c0dd254e3142928d6c69fd8 100644
+index 37f5c96a0b00f56b06b04d4fa8f5562ee6055865..967ea6b9fb4026dbda0f86e1529a74647c62f197 100644
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -210,7 +210,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
+@@ -211,7 +211,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
  
      public void setChanged() {
-         if (this.level != null) {
+         if (this.level != null && this.real) { // Paper - don't broadcast for fake block entities
 -            if (ignoreBlockEntityUpdates) return; // Paper - Perf: Optimize Hoppers
 +            if (kirigami.parallel.CellContext.current() != null ? kirigami.parallel.ThreadFlags.get(kirigami.parallel.ThreadFlags.IGNORE_BLOCK_ENTITY_UPDATES) : ignoreBlockEntityUpdates) return; // Paper - Perf: Optimize Hoppers // MT
              setChanged(this.level, this.worldPosition, this.blockState);
          }
      }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 803e36f33c706d8484739cb21af25b9289dc8808..d0aedb56aeae413be8a4af69bde73f74a8fd0a20 100644
+index 30c312b8dea5d45f9f750e86bc55281644430bc5..8c55d3937b7a69de1fc5d7071198ab87e6352bba 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -222,8 +222,29 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
