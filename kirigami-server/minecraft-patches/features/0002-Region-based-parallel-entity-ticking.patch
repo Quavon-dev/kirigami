@@ -127,6 +127,22 @@ index f7820568b78f630e4d234d3dfb36c2167149777a..d0f747c183e55f5c7da61d8e3d09b581
  
          // The variable 'k' holds the maximum redstone power value of any adjacent blocks.
          // If 'k' has the highest level of all neighbors, then the power level of this
+diff --git a/io/papermc/paper/world/MapDataCache.java b/io/papermc/paper/world/MapDataCache.java
+index 513c39c82909a1ca8ec23b4d2a8d10ae8e083b5b..7f5e43049a57e9e4ee91206b32d2a84cc0e63cd8 100644
+--- a/io/papermc/paper/world/MapDataCache.java
++++ b/io/papermc/paper/world/MapDataCache.java
+@@ -56,6 +56,11 @@ public final class MapDataCache {
+         this.server = server;
+     }
+ 
++    public boolean isReady(final MapId id) { // MT
++        final LoadedMap map = this.loaded.get(id.id());
++        return map != null && map.initialization == null && map.markUsed();
++    } // MT
++
+     public @Nullable MapItemSavedData get(final MapId id) {
+         while (true) {
+             final LoadedMap map = this.getOrLoad(id);
 diff --git a/net/minecraft/server/ServerFunctionManager.java b/net/minecraft/server/ServerFunctionManager.java
 index d4d2947a57ec8ae12b796da9b2ef7f73ec92534f..39fa5b6f916c2af05932f149fcfde41e1546f920 100644
 --- a/net/minecraft/server/ServerFunctionManager.java
@@ -175,7 +191,7 @@ index 95ed049dbd8c30f9bf527f4d9ec49250159a6033..3fbcaded195f3069dfcf75ff54098bb7
      }
  
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 032af705f18c72daa94d6b9afd6bce991d0aa090..d0ce8462757d03b0cb6aeb29fac9b83080ed88de 100644
+index 032af705f18c72daa94d6b9afd6bce991d0aa090..f1d275834add7c7ba6d72da7ec7ef68d7576f5a2 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -206,8 +206,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -343,12 +359,13 @@ index 032af705f18c72daa94d6b9afd6bce991d0aa090..d0ce8462757d03b0cb6aeb29fac9b830
          return result != null ? result.getFirst() : null;
      }
  
-@@ -2576,15 +2597,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2576,15 +2597,16 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      @Override
      public @Nullable MapItemSavedData getMapData(final MapId id) {
 -        return this.getServer().mapDataCache.get(id); // Paper - Unload unused map data
-+        return kirigami.parallel.WorldPause.exclusive("map data access", () -> this.getServer().mapDataCache.get(id)); // Paper - Unload unused map data // MT
++        final io.papermc.paper.world.MapDataCache cache = this.getServer().mapDataCache; // Paper - Unload unused map data
++        return cache.isReady(id) ? cache.get(id) : kirigami.parallel.WorldPause.exclusive("map data access", () -> cache.get(id)); // MT
      }
  
      public void setMapData(final MapId id, final MapItemSavedData data) {
@@ -362,7 +379,7 @@ index 032af705f18c72daa94d6b9afd6bce991d0aa090..d0ce8462757d03b0cb6aeb29fac9b830
      }
  
      @Override
-@@ -2883,6 +2904,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2883,6 +2905,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      }
  
      public PathTypeCache getPathTypeCache() {
@@ -371,7 +388,7 @@ index 032af705f18c72daa94d6b9afd6bce991d0aa090..d0ce8462757d03b0cb6aeb29fac9b830
          return this.pathTypesByPosCache;
      }
  
-@@ -3030,6 +3053,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -3030,6 +3054,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      // Paper start - optimize redstone (Alternate Current)
      @Override
      public alternate.current.wire.WireHandler getWireHandler() {
