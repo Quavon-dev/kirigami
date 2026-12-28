@@ -84,7 +84,7 @@ for _ in $(seq 1 1800); do
   tail -n +"$start_line" "$dir/console.log" | grep -qiE "sprint (completed|finished|ended)" && break
   sleep 1
 done
-tail -n +"$start_line" "$dir/console.log" | grep -iE "sprint" | tail -1
+tail -n +"$start_line" "$dir/console.log" | grep -iE "sprint (completed|finished|ended)" | tail -1
 
 [ "$kind" = paper ] && [ -n "${PLUGIN:-}" ] && srv cmd "$dir" "mtprobe"
 report_line="$(wc -l < "$dir/console.log" | tr -d ' ')"

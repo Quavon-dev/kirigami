@@ -1,0 +1,81 @@
+name: Farm tests
+
+on:
+  schedule:
+    - cron: "0 3 * * 6"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/farms.yml
+      - testing/scripts/farm*
+      - testing/scripts/server.sh
+      - testing/farms/mtfarm/**
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: farms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  farm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Download the edge build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download edge --pattern 'kirigami.jar*'
+          sha256sum -c kirigami.jar.sha256
+      - name: Run the farms with parallelism forced on
+        env:
+          JAVA: java
+          HEAP: 4G
+          JAR: ${{ github.workspace }}/kirigami.jar
+        run: |
+          testing/scripts/farm-matrix.sh ci${{ matrix.batch }} 2 FP
+          grep '^ci' testing/results/farms/summary.tsv > runs.tsv
+          [ "$(grep -vc '=None' runs.tsv)" -eq 2 ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: farms-${{ matrix.batch }}
+          path: runs.tsv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: farm-logs-${{ matrix.batch }}
+          path: testing/servers/runs/*/console.log
+
+  compare:
+    needs: farm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: runs
+      - name: Compare with the recorded vanilla runs
+        env:
+          MAX_T: "4"
+        run: |
+          { grep -E '^m(8|11)-V-' testing/results/farms/summary.tsv; cat runs/*/runs.tsv; } > farms.tsv
+          python3 testing/scripts/farm_stats.py farms.tsv m8 m11 ci1 ci2 ci3 ci4 ci5 ci6 | tee -a "$GITHUB_STEP_SUMMARY"
