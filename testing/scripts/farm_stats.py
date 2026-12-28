@@ -1,3 +1,4 @@
+import math
 import os
 import re
 import statistics
@@ -18,7 +19,7 @@ def parse(line: str) -> tuple[str, dict[str, float]]:
     return group, values
 
 
-def main(path: str, prefixes: list[str]) -> None:
+def main(path: str, prefixes: list[str]) -> bool:
     groups: dict[str, list[dict[str, float]]] = defaultdict(list)
     for line in Path(path).read_text().splitlines():
         if f"ticks={os.environ.get('TICKS', '120000')}\t" in line and any(line.startswith(p + "-") for p in prefixes):
@@ -28,6 +29,8 @@ def main(path: str, prefixes: list[str]) -> None:
     found = list(dict.fromkeys(k for rows in groups.values() for r in rows for k in r))
     metrics = METRICS if "platform_spawns" in found else [k for k in found if k not in ("drops", "ticks")]
     print("group n " + " ".join(metrics))
+    max_t = float(os.environ.get("MAX_T", "inf"))
+    within = True
     for group, rows in sorted(groups.items()):
         cells = []
         for metric in metrics:
@@ -35,14 +38,17 @@ def main(path: str, prefixes: list[str]) -> None:
             ref = [r[metric] for r in base if metric in r]
             if len(sample) < 2 or len(ref) < 2:
                 cells.append("-")
+                within = within and max_t == math.inf
                 continue
             mean, ref_mean = statistics.mean(sample), statistics.mean(ref)
             se = (statistics.variance(sample) / len(sample) + statistics.variance(ref) / len(ref)) ** 0.5
             delta = (mean / ref_mean - 1) * 100 if ref_mean else 0.0
-            t = (mean - ref_mean) / se if se else 0.0
+            t = (mean - ref_mean) / se if se else math.copysign(math.inf, mean - ref_mean) if mean != ref_mean else 0.0
+            within = within and abs(t) <= max_t
             cells.append(f"{mean:.1f}({delta:+.1f}%,t{t:+.1f})")
         print(group, len(rows), " ".join(cells))
+    return within
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2:])
+    sys.exit(not main(sys.argv[1], sys.argv[2:]))

@@ -123,7 +123,7 @@ Stop the Paper server, replace the jar and start Kirigami in the same folder. Wo
 | `testing/scripts/edges.sh` | Moves 12,000 items out of ticking chunks in distant cells at the same time with parallelism forced on, and fails if one is lost or the server logs an exception; CI runs it on every push and pull request |
 | `testing/scripts/lab.sh` | Lab benchmark (telegraph, TNT, grinder, item floor, fights, village, portal); `REDSTONE=1` adds 400 observer clocks in 16 machines above the lab; the lab's telegraph line crosses two cell borders and links about half of them into serial groups, so it measures a mixed case |
 | `testing/scripts/compat.sh` | Runs a copied Paper server with its plugins on Kirigami and compares the log with Paper |
-| `testing/scripts/farm.sh`, `farm-matrix.sh`, `farm_stats.py` | Statistical farm tests (`testing/farms/mtfarm`, `mtraid`, `mtportal`, `mtvillage`) against Fabric + Carpet vanilla |
+| `testing/scripts/farm.sh`, `farm-matrix.sh`, `farm_stats.py` | Statistical farm tests (`testing/farms/mtfarm`, `mtraid`, `mtportal`, `mtvillage`) against Fabric + Carpet vanilla; `farm_stats.py` fails above `MAX_T` standard errors if that is set; CI runs `mtfarm` every week |
 | `testing/scripts/bench.sh` | Tick time benchmarks with bench bots, optional `SETUP` command file and `PLUGIN` jars |
 | `testing/scripts/soak.sh` | Multi-hour stability run across all three dimensions with plugins |
 | `testing/plugins/mtprobe` | Test plugin that detects overlapping or off-thread event calls |

@@ -44,6 +44,8 @@ Run the tests that match your change. The scripts are in `testing/scripts` and w
 | Plugin interaction | `det.sh` and farm runs with the `testing/plugins/mtprobe` probe plugin, 0 overlaps; `compat.sh` with `PAPER_JAR` on a Paper server with plugins |
 | Performance | `bench.sh` numbers before and after, measured on an otherwise idle machine |
 
+A workflow (`.github/workflows/farms.yml`) runs 12 farm tests on the current `edge` build every Saturday, with parallelism forced on, and fails if a farm differs from the recorded vanilla runs by more than 4 standard errors (`MAX_T`). It also runs on pull requests that change the farm tests, still against the `edge` build, and can be started by hand from the Actions tab.
+
 `testing/scripts/soak.sh` runs a multi-hour stability test across all three dimensions. The scripts start servers through `testing/scripts/server.sh`, which enables the `/mtbench` benchmark command with `-Dkirigami.benchTools=true`; the command is off on normal servers.
 
 ## Updating Paper
@@ -68,7 +70,8 @@ When Paper moves to a new Minecraft version, the update workflow opens an issue 
 2. On `main`, set `mcVersion` and `apiVersion` in `gradle.properties` to the new version and `paperRef` to Paper's first stable commit for it.
 3. Port the patches as described above. Expect more conflicts than for a Paper update, and check every changed vanilla mechanic against Kirigami's parallel code.
 4. Run the parity check with the new official server, the map test, the loot test, the chunk edge test, the farm tests and a soak test before the first release.
-5. Release the first build as `v<new-version>-1`; the build number starts again at 1.
+5. Record 20 new vanilla farm runs with `farm-matrix.sh` (mode `V`) and use them as the baseline in `.github/workflows/farms.yml`.
+6. Release the first build as `v<new-version>-1`; the build number starts again at 1.
 
 ## Pull requests
 
