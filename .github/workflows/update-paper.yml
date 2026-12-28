@@ -6,26 +6,42 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 
 concurrency:
   group: update-paper
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      status: ${{ steps.update.outputs.status }}
+      current: ${{ steps.update.outputs.current }}
+      latest: ${{ steps.update.outputs.latest }}
+      main: ${{ steps.update.outputs.main }}
+      main_mc: ${{ steps.update.outputs.main_mc }}
+      new_minecraft: ${{ steps.update.outputs.new_minecraft }}
+      update: ${{ steps.update.outcome }}
+      parity: ${{ steps.parity.outcome }}
+      maps: ${{ steps.maps.outcome }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v6
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
       - name: Configure Git user
         run: git config --global user.email "actions@github.com" && git config --global user.name "GitHub Actions"
       - name: Update Paper and rebuild patches
@@ -33,7 +49,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/update-paper.sh
+        run: .github/scripts/update-paper.sh 2>&1 | tee update-script.log
       - name: Check vanilla parity
         id: parity
         if: steps.update.outputs.status == 'updated'
@@ -42,84 +58,142 @@ jobs:
           JAVA: java
         run: |
           mc="$(grep '^mcVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
-          testing/scripts/fetch-vanilla.sh "$mc" vanilla-server.jar
-          testing/scripts/parity.sh vanilla-server.jar kirigami-server/build/libs/kirigami-paperclip-*.jar 2>&1 | tee parity.log
-      - name: Open or update the pull request
-        if: steps.update.outputs.status == 'updated' && steps.parity.outcome == 'success'
+          {
+            testing/scripts/fetch-vanilla.sh "$mc" vanilla-server.jar
+            testing/scripts/parity.sh vanilla-server.jar kirigami-server/build/libs/kirigami-paperclip-*.jar
+          } 2>&1 | tee parity.log
+      - name: Check map handling in parallel code
+        id: maps
+        if: steps.parity.outcome == 'success'
+        continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
-          CURRENT: ${{ steps.update.outputs.current }}
-          LATEST: ${{ steps.update.outputs.latest }}
+          JAVA: java
+        run: testing/scripts/maps.sh kirigami-server/build/libs/kirigami-paperclip-*.jar 2>&1 | tee maps.log
+      - name: Collect the changes
+        if: steps.maps.outcome == 'success'
         run: |
-          branch=update/paper
-          git checkout -B "$branch"
           git add gradle.properties kirigami-server kirigami-api
-          git commit -m "chore: update Paper to ${LATEST:0:10}"
+          git diff --cached --binary > update.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-paper
+          path: |
+            update.patch
+            update-*.log
+            parity.log
+            maps.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.parity.outcome == 'failure' || steps.maps.outcome == 'failure'
+        with:
+          name: server-logs
+          path: testing/servers/runs/*/console.log
+
+  publish:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CURRENT: ${{ needs.build.outputs.current }}
+      LATEST: ${{ needs.build.outputs.latest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: update-paper
+          path: ${{ runner.temp }}/update
+      - name: Open or update the pull request
+        if: needs.build.outputs.maps == 'success'
+        run: |
+          update="$RUNNER_TEMP/update"
+          branch=update/paper
+          title="chore: update Paper to ${LATEST:0:10}"
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          git checkout -B "$branch"
+          git apply --index --include=gradle.properties --include='kirigami-server/*' --include='kirigami-api/*' "$update/update.patch"
+          git commit -m "$title"
           git push -f origin "$branch"
+          gh workflow run build.yml --ref "$branch"
+          gh workflow run security.yml --ref "$branch"
           {
             echo "Updates Paper from \`${CURRENT:0:10}\` to \`${LATEST:0:10}\` ([changes](https://github.com/PaperMC/Paper/compare/$CURRENT...$LATEST))."
             echo
-            echo "All Kirigami patches applied, the server jar built, and the deterministic contraptions match the official Minecraft server:"
+            echo "All Kirigami patches applied, the server jar built, the deterministic contraptions match the official Minecraft server, and the map test passes:"
             echo
             echo '```'
-            tail -1 parity.log
+            tail -qn 1 "$update/parity.log" "$update/maps.log" | tr -d '`'
             echo '```'
             echo
             echo "Paper commits:"
             echo
-            gh api "repos/PaperMC/Paper/compare/$CURRENT...$LATEST" --jq '.commits[] | "- " + (.commit.message | split("\n")[0])'
-          } > pr-body.md
-          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -qx OPEN; then
-            gh pr edit "$branch" --title "chore: update Paper to ${LATEST:0:10}" --body-file pr-body.md
-          else
-            gh pr create --head "$branch" --base main --title "chore: update Paper to ${LATEST:0:10}" --body-file pr-body.md
+            echo '```'
+            gh api "repos/PaperMC/Paper/compare/$CURRENT...$LATEST" --jq '.commits[].commit.message | split("\n")[0]' | sed -E 's/ \(#[0-9]+\)//g; s/[#@`]//g'
+            echo '```'
+          } > "$update/body.md"
+          if gh pr view "$branch" --json state --jq .state 2> /dev/null | grep -qx OPEN; then
+            gh pr edit "$branch" --title "$title" --body-file "$update/body.md"
+          elif ! gh pr create --head "$branch" --base main --title "$title" --body-file "$update/body.md" 2> "$update/create.log"; then
+            {
+              echo "The workflow could not create the pull request. [Create it]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1) by hand; its checks are already running."
+              echo
+              echo '```'
+              tr -d '`' < "$update/create.log"
+              echo '```'
+              echo
+              cat "$update/body.md"
+            } > "$update/issue.md"
+            .github/scripts/report-issue.sh "Paper update is ready" "$update/issue.md"
           fi
+      - name: Report a new Minecraft version
+        if: always() && needs.build.outputs.new_minecraft == 'true'
+        env:
+          PAPER_MC: ${{ needs.build.outputs.main_mc }}
+          MAIN: ${{ needs.build.outputs.main }}
+        run: |
+          echo "Paper's main branch is on Minecraft $PAPER_MC (commit \`${MAIN:0:10}\`). Porting Kirigami to a new Minecraft version is a manual step, see CONTRIBUTING.md." > "$RUNNER_TEMP/minecraft.md"
+          .github/scripts/report-issue.sh --once "Paper moved to Minecraft $PAPER_MC" "$RUNNER_TEMP/minecraft.md"
       - name: Report manual work
         if: >-
-          steps.update.outputs.status == 'new-minecraft' ||
-          steps.update.outcome == 'failure' ||
-          steps.parity.outcome == 'failure'
+          always() && (
+          needs.build.result == 'failure' ||
+          needs.build.outputs.update == 'failure' ||
+          needs.build.outputs.parity == 'failure' ||
+          needs.build.outputs.maps == 'failure')
         env:
-          GH_TOKEN: ${{ github.token }}
-          STATUS: ${{ steps.update.outputs.status }}
-          PARITY: ${{ steps.parity.outcome }}
-          CURRENT: ${{ steps.update.outputs.current }}
-          LATEST: ${{ steps.update.outputs.latest }}
-          PAPER_MC: ${{ steps.update.outputs.paper_mc }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STATUS: ${{ needs.build.outputs.status }}
+          PARITY: ${{ needs.build.outputs.parity }}
         run: |
-          if [ "$STATUS" = new-minecraft ]; then
-            title="Paper moved to Minecraft $PAPER_MC"
-            body="Paper's main branch is on Minecraft $PAPER_MC (commit \`${LATEST:0:10}\`). Porting Kirigami to a new Minecraft version is a manual step, see CONTRIBUTING.md."
-          else
-            title="Paper update needs manual work"
-            case "$STATUS" in
-              apply-failed) reason="Kirigami's patches no longer apply."; log=update-apply.log ;;
-              build-failed) reason="The server jar no longer builds."; log=update-build.log ;;
-              *) reason="The vanilla parity check failed (parity: $PARITY)."; log=parity.log ;;
-            esac
-            {
-              echo "Updating Paper from \`${CURRENT:0:10}\` to \`${LATEST:0:10}\` failed: $reason"
-              echo
-              echo "Run: $RUN_URL"
-              echo
-              echo '```'
-              grep -E "CONFLICT|Patch failed|error:|differs|counters|FAILED" "$log" 2>/dev/null | head -40 || true
-              echo '```'
-            } > issue-body.txt
-            body="$(cat issue-body.txt)"
-          fi
-          existing="$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
-          else
-            gh issue create --title "$title" --body "$body"
-          fi
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: update-paper-logs
-          path: |
-            update-*.log
-            parity.log
-          if-no-files-found: ignore
+          case "$STATUS" in
+            apply-failed) reason="Kirigami's patches no longer apply."; log=update-apply.log ;;
+            rebuild-failed) reason="The patches could not be rebuilt."; log=update-rebuild.log ;;
+            build-failed) reason="The server jar no longer builds."; log=update-build.log ;;
+            updated)
+              if [ "$PARITY" = success ]; then
+                reason="The map test failed."; log=maps.log
+              else
+                reason="The vanilla parity check failed."; log=parity.log
+              fi
+              ;;
+            *) reason="The update stopped early."; log=update-script.log ;;
+          esac
+          {
+            echo "Updating Paper from \`${CURRENT:0:10}\` to \`${LATEST:0:10}\` failed: $reason"
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo '```'
+            if [ "$log" = update-apply.log ] || [ "$log" = update-build.log ]; then
+              grep -E "CONFLICT|Patch failed|FAILURE|error:|FAILED" "$RUNNER_TEMP/update/$log" 2> /dev/null | head -40 | tr -d '`' || true
+            else
+              tail -n 40 "$RUNNER_TEMP/update/$log" 2> /dev/null | tr -d '`' || true
+            fi
+            echo '```'
+          } > "$RUNNER_TEMP/manual.md"
+          .github/scripts/report-issue.sh "Paper update needs manual work" "$RUNNER_TEMP/manual.md"

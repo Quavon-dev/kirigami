@@ -13,6 +13,7 @@
 
 - [ ] `./gradlew applyAllPatches` and `./gradlew :kirigami-server:createPaperclipJar` work
 - [ ] `testing/scripts/parity.sh` is identical to vanilla, if gameplay code changed
+- [ ] `testing/scripts/maps.sh` passes, if entity tracking, item frames or maps changed
 - [ ] Farm tests within noise of vanilla, if spawning, AI or block ticking changed
 - [ ] `testing/scripts/compat.sh` with `PAPER_JAR` passes, if plugin-facing code changed
 - [ ] Benchmark numbers before and after (`bench.sh` or `lab.sh`, idle machine), if the change is about performance

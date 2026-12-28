@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.server.MapInitializeEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ProbePlugin extends JavaPlugin implements Listener {
@@ -100,6 +101,16 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
     }
 
     @EventHandler
+    public void onMap(final MapInitializeEvent event) throws InterruptedException {
+        this.count(event);
+        if (Boolean.getBoolean("mtprobe.slowMaps")) {
+            this.inside = true;
+            Thread.sleep(100);
+            this.inside = false;
+        }
+    }
+
+    @EventHandler
     public void onDeath(final EntityDeathEvent event) {
         this.count(event);
         this.marker = !this.marker;
@@ -120,6 +131,12 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
             }
             this.commands++;
             this.inside = false;
+            return true;
+        }
+        if (args.length > 0 && args[0].equals("maps")) {
+            for (int i = 0; i < 4; i++) {
+                Bukkit.createMap(Bukkit.getWorlds().getFirst()).setTrackingPosition(true);
+            }
             return true;
         }
         this.getLogger().info("mtprobe overlaps=" + this.overlaps + " offThread=" + this.offThread + " commands=" + this.commands + " scheduled=" + this.scheduled + " ran=" + this.ran + " counts=" + new TreeMap<>(this.counts));

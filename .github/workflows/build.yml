@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -97,6 +98,10 @@ jobs:
         env:
           JAVA: java
         run: testing/scripts/parity.sh vanilla-server.jar dist/kirigami.jar
+      - name: Check map handling in parallel code
+        env:
+          JAVA: java
+        run: testing/scripts/maps.sh dist/kirigami.jar
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
