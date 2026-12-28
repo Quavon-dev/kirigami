@@ -6,7 +6,7 @@ Subject: [PATCH] Keep shared redstone and dispenser state safe in parallel
 
 
 diff --git a/net/minecraft/core/dispenser/DispenseItemBehavior.java b/net/minecraft/core/dispenser/DispenseItemBehavior.java
-index c650f26d3ecdeb94a4d0f40637c07c59a6cbdfa6..5a32cb68c00dd4da79c582b84a5fa01072958cff 100644
+index 04593896b7c54d63fa4f97f58010aabce58dee1d..f34b4a6d22d2858dd1108f64ef52d3895eddc887 100644
 --- a/net/minecraft/core/dispenser/DispenseItemBehavior.java
 +++ b/net/minecraft/core/dispenser/DispenseItemBehavior.java
 @@ -292,6 +292,7 @@ public interface DispenseItemBehavior {
@@ -26,18 +26,34 @@ index c650f26d3ecdeb94a4d0f40637c07c59a6cbdfa6..5a32cb68c00dd4da79c582b84a5fa010
                  return dispensed;
              }
 diff --git a/net/minecraft/world/item/crafting/RecipeCache.java b/net/minecraft/world/item/crafting/RecipeCache.java
-index 08438b48f15912cae0ae56d9d2ec2baf880efd27..d872332f13f4a883e80dc20c853b2dd953d65266 100644
+index 08438b48f15912cae0ae56d9d2ec2baf880efd27..03d005bbb0e285937c8b3789bfe40aabca359109 100644
 --- a/net/minecraft/world/item/crafting/RecipeCache.java
 +++ b/net/minecraft/world/item/crafting/RecipeCache.java
-@@ -16,7 +16,7 @@ public class RecipeCache {
-         this.entries = new RecipeCache.Entry[capacity];
-     }
- 
--    public Optional<RecipeHolder<CraftingRecipe>> get(final ServerLevel level, final CraftingInput input) {
-+    public synchronized Optional<RecipeHolder<CraftingRecipe>> get(final ServerLevel level, final CraftingInput input) { // MT
-         if (input.isEmpty()) {
+@@ -21,6 +21,7 @@ public class RecipeCache {
              return Optional.empty();
          }
+ 
++        synchronized (this) { // MT
+         this.validateRecipeManager(level);
+ 
+         for (int i = 0; i < this.entries.length; i++) {
+@@ -30,6 +31,7 @@ public class RecipeCache {
+                 return Optional.ofNullable(entry.value());
+             }
+         }
++        } // MT
+ 
+         return this.compute(input, level);
+     }
+@@ -44,7 +46,7 @@ public class RecipeCache {
+ 
+     private Optional<RecipeHolder<CraftingRecipe>> compute(final CraftingInput input, final ServerLevel level) {
+         Optional<RecipeHolder<CraftingRecipe>> recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
+-        this.insert(input, recipe.orElse(null));
++        synchronized (this) { this.insert(input, recipe.orElse(null)); } // MT
+         return recipe;
+     }
+ 
 diff --git a/net/minecraft/world/level/block/RedstoneTorchBlock.java b/net/minecraft/world/level/block/RedstoneTorchBlock.java
 index e6680b9bfa001e6c00598256f13d4e74b64dc32c..7aa8652dc7a5146f6fbff890c887a7f9a8febd42 100644
 --- a/net/minecraft/world/level/block/RedstoneTorchBlock.java

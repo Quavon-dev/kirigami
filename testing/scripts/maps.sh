@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 java="${JAVA:-/opt/homebrew/opt/openjdk@25/bin/java}"
 dir="$root/servers/runs/maps-$(date +%s)"
 export HEAP="${HEAP:-4G}"
-export JVM_ARGS="-Dkirigami.minParallelItems=0 -Dkirigami.minSpeculativeJobs=0 -Dmtprobe.slowMaps=true ${EXTRA_ARGS:-}"
+export JVM_ARGS="-Dkirigami.minParallelItems=0 -Dkirigami.minSpeculativeJobs=0 -Dkirigami.region.scheduledTicks=true -Dmtprobe.slowMaps=true ${EXTRA_ARGS:-}"
 
 mkdir -p "$dir/plugins" "$dir/probe" "$dir/world/datapacks/maps/data/maps/function"
 cat > "$dir/server.properties" <<EOF
@@ -34,11 +34,21 @@ for x in $(seq -60 6 60); do
     frames=$((frames + 1))
   done
 done
+paper="$(printf '{Slot:%sb,id:"minecraft:paper"},' 0 1 2 3 5 6 7 8)"
+craft_rounds=3
+crafters=0
 cells=()
 for x in 0 256 512 768; do
   for z in 0 256 512; do
     cells+=("$x $z")
     echo "summon zombie $x 100 $z {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Invulnerable:1b,equipment:{mainhand:$(map 0)}}" >> "$functions/mobs.mcfunction"
+    for i in $(seq 0 3); do
+      echo "setblock $((x + i * 2)) 121 $z air" >> "$functions/craft.mcfunction"
+      echo "setblock $((x + i * 2)) 120 $z air" >> "$functions/craft.mcfunction"
+      echo "setblock $((x + i * 2)) 120 $z crafter{Items:[{Slot:4b,id:\"minecraft:filled_map\",components:{\"minecraft:map_id\":$i,\"minecraft:custom_data\":{crafter:$crafters}}},${paper%,}]}" >> "$functions/craft.mcfunction"
+      echo "setblock $((x + i * 2)) 121 $z redstone_block" >> "$functions/craft.mcfunction"
+      crafters=$((crafters + 1))
+    done
   done
 done
 
@@ -98,6 +108,17 @@ sleep 3
 srv cmd "$dir" "function maps:mobs"
 reached "mobs-ticked"
 expect_count "${#cells[@]}" "@e[type=zombie]"
+for round in $(seq "$craft_rounds"); do
+  srv cmd "$dir" "function maps:craft"
+  for _ in $(seq 1 60); do
+    srv cmd "$dir" "execute store result storage maps:crafted count int 1 if entity @e[type=item]"
+    srv cmd "$dir" "execute if data storage maps:crafted {count:$crafters} run say crafted-$round"
+    sleep 1
+    grep -q "\[Server\] crafted-$round\$" "$dir/console.log" && break
+  done
+  grep -q "\[Server\] crafted-$round\$" "$dir/console.log" || fail "The crafters did not extend $crafters maps in round $round"
+  srv cmd "$dir" "kill @e[type=item]"
+done
 srv cmd "$dir" "mtbench bots add 24 circle 4"
 sleep 3
 expect_count 24 "@a"
@@ -118,7 +139,7 @@ done
 srv cmd "$dir" "mtprobe"
 reached "finished"
 
-grep -q "mtprobe overlaps=0 offThread=0 .*MapInitializeEvent=4" "$dir/console.log" || fail "The maps were not loaded exactly once"
+grep -q "mtprobe overlaps=0 offThread=0 .*MapInitializeEvent=$((4 + crafters * craft_rounds))\b" "$dir/console.log" || fail "The maps were not loaded or created exactly once"
 stop_server
 trap - EXIT
-echo "Maps OK: $frames framed maps and ${#cells[@]} map-holding mobs, no exceptions"
+echo "Maps OK: $frames framed maps, ${#cells[@]} map-holding mobs and $((crafters * craft_rounds)) maps extended by crafters, no exceptions"

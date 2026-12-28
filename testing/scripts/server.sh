@@ -41,11 +41,11 @@ case "$action" in
     ;;
   cmd)
     alive || { echo "server in $dir is not running" >&2; exit 1; }
-    echo "${3:?command required}" > stdin.fifo
+    echo "${3:?command required}" 1<> stdin.fifo
     ;;
   stop)
     if alive; then
-      echo stop > stdin.fifo
+      echo stop 1<> stdin.fifo
       for _ in $(seq 1 120); do
         alive || break
         sleep 1

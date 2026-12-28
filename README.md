@@ -72,7 +72,7 @@ After `applyAllPatches`, edit the generated sources (`kirigami-server/src/minecr
 
 ## Releases
 
-Versions are `<Minecraft version>-<build>`, for example `26.3-4`; the build number starts again at 1 for each Minecraft version. Pushing a tag such as `v26.3-4` builds the release, attaches the jar and checksum, and publishes the Docker tags `26.3-4` and `26.3`, plus `latest` if the tag is on `main`. Every push to `main` updates the `edge` pre-release and the `edge` image. Nothing is published unless the vanilla parity check, the map test and the chunk edge test pass.
+Versions are `<Minecraft version>-<build>`, for example `26.3-4`; the build number starts again at 1 for each Minecraft version. Pushing a tag such as `v26.3-4` builds the release, attaches the jar and checksum, and publishes the Docker tags `26.3-4` and `26.3`, plus `latest` if the tag is on `main`. Every push to `main` updates the `edge` pre-release and the `edge` image. Nothing is published unless the vanilla parity check, the map test, the loot test and the chunk edge test pass.
 
 ## Settings
 
@@ -118,7 +118,8 @@ Stop the Paper server, replace the jar and start Kirigami in the same folder. Wo
 |---|---|
 | `testing/scripts/det.sh` | Deterministic contraptions across cell borders (hopper chains, observer clock, hopper race, item sorters, item pickup, minecart loop through four cells, piston race, furnace chain, piston duels on and off a cell border); `REDSTONE_IMPL` selects Alternate Current or Eigencraft |
 | `testing/scripts/parity.sh` | Runs the deterministic contraptions on the official Minecraft server and on Kirigami with parallelism forced on, and fails on any difference; CI runs it on every push and pull request |
-| `testing/scripts/maps.sh` | Loads, tracks and breaks 441 framed maps and ticks mobs holding maps with parallelism forced on, and fails on exceptions or a stuck server; CI runs it on every push and pull request |
+| `testing/scripts/maps.sh` | Loads, tracks and breaks 441 framed maps, ticks mobs holding maps and extends maps in crafters with parallelism forced on, and fails on exceptions, a stuck server or a map that is not loaded, extended or removed as expected; CI runs it on every push and pull request |
+| `testing/scripts/loot.sh` | Drops 18,000 treasure maps and makes 3.6 million loot rolls in distant cells at the same time with parallelism forced on, and fails if a map is lost, two maps get the same ID, the loot random sequence differs from a serial run or the server logs an exception; CI runs it on every push and pull request |
 | `testing/scripts/edges.sh` | Moves 12,000 items out of ticking chunks in distant cells at the same time with parallelism forced on, and fails if one is lost or the server logs an exception; CI runs it on every push and pull request |
 | `testing/scripts/lab.sh` | Lab benchmark (telegraph, TNT, grinder, item floor, fights, village, portal); `REDSTONE=1` adds 400 observer clocks in 16 machines above the lab; the lab's telegraph line crosses two cell borders and links about half of them into serial groups, so it measures a mixed case |
 | `testing/scripts/compat.sh` | Runs a copied Paper server with its plugins on Kirigami and compares the log with Paper |
