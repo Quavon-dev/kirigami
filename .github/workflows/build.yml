@@ -102,6 +102,10 @@ jobs:
         env:
           JAVA: java
         run: testing/scripts/maps.sh dist/kirigami.jar
+      - name: Check entities leaving ticking chunks in parallel code
+        env:
+          JAVA: java
+        run: testing/scripts/edges.sh dist/kirigami.jar
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
