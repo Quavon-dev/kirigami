@@ -5,10 +5,10 @@ Subject: [PATCH] Pause world for kill score awarding
 
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 23297b54c74684765f90e9e599d051a44357e9a5..1b0759be786c36885bbc492f19c36826a3a8bae3 100644
+index 0aabee33497faf8179bfa0f79a52e017ccd2eb5c..f7c724d60cbce708051d2acf13701f4bb60a8801 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -1840,7 +1840,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -1852,7 +1852,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
              LivingEntity killer = this.getKillCredit();
              Runnable afterEvent = () -> { // Paper
              if (killer != null) {
