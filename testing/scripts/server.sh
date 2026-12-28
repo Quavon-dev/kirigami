@@ -50,7 +50,7 @@ case "$action" in
         alive || break
         sleep 1
       done
-      alive && { echo "server did not stop, killing" >&2; kill "$(cat server.pid)"; }
+      alive && { echo "server did not stop, killing" >&2; kill -9 "$(cat server.pid)"; }
     fi
     [ -f fifo.pid ] && kill "$(cat fifo.pid)" 2>/dev/null || true
     rm -f server.pid fifo.pid

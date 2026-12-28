@@ -5,10 +5,28 @@ Subject: [PATCH] Region based parallel entity ticking
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e6571034f1c 100644
+index 99b5026d8dfa9668caf15e9ae27619d9d433b441..cdccb4bf2678a614184b7694a2842c0c2c67017c 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-@@ -534,6 +534,16 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -518,6 +518,17 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+         }
+     }
+ 
++    private boolean moveChangesStatus(final Entity entity, final Visibility oldVisibility) { // MT
++        final int newChunkX = entity.blockPosition().getX() >> 4;
++        final int newChunkZ = entity.blockPosition().getZ() >> 4;
++        if (entity.isAlwaysTicking()
++            || newChunkX == ((ChunkSystemEntity)entity).moonrise$getSectionX() && newChunkZ == ((ChunkSystemEntity)entity).moonrise$getSectionZ()) {
++            return false;
++        }
++        final ChunkEntitySlices slices = this.getChunk(newChunkX, newChunkZ);
++        return slices == null || Visibility.fromFullChunkStatus(slices.status) != oldVisibility;
++    } // MT
++
+     protected ChunkEntitySlices moveEntity(final Entity entity) {
+         // ensure we own the entity
+         this.checkThread(entity, "Cannot move entity off-main");
+@@ -534,6 +545,16 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
              return null;
          }
  
@@ -25,7 +43,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          // ensure the new section is owned by this tick thread
          this.checkThread(newSectionX, newSectionZ, "Cannot move entity off-main");
  
-@@ -569,6 +579,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -569,6 +590,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
      }
  
      public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {
@@ -33,7 +51,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -648,6 +659,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -648,6 +670,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public <T extends Entity> void getEntities(final EntityType<?> type, final AABB box, final List<? super T> into,
                                                 final Predicate<? super T> predicate) {
@@ -41,7 +59,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -688,6 +700,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -688,6 +711,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public <T extends Entity> void getEntities(final Class<? extends T> clazz, final Entity except, final AABB box, final List<? super T> into,
                                                 final Predicate<? super T> predicate) {
@@ -49,7 +67,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -730,6 +743,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -730,6 +754,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate,
                              final int maxCount) {
@@ -57,7 +75,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -772,6 +786,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -772,6 +797,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public <T extends Entity> void getEntities(final EntityType<?> type, final AABB box, final List<? super T> into,
                                                 final Predicate<? super T> predicate, final int maxCount) {
@@ -65,7 +83,7 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -814,6 +829,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -814,6 +840,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public <T extends Entity> void getEntities(final Class<? extends T> clazz, final Entity except, final AABB box, final List<? super T> into,
                                                 final Predicate<? super T> predicate, final int maxCount) {
@@ -73,6 +91,21 @@ index 99b5026d8dfa9668caf15e9ae27619d9d433b441..74bf47f8955b52b34d1070237d953e65
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
+@@ -970,6 +997,14 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+         public void onMove() {
+             final Entity entity = this.entity;
+             final Visibility oldVisibility = getEntityStatus(entity);
++            if (kirigami.parallel.CellContext.current() != null && EntityLookup.this.moveChangesStatus(entity, oldVisibility)) { // MT
++                kirigami.parallel.WorldPause.exclusiveRun("entity ticking status", () -> {
++                    if (((ChunkSystemEntity)entity).moonrise$getSectionX() != Integer.MIN_VALUE) {
++                        this.onMove();
++                    }
++                });
++                return;
++            } // MT
+             final ChunkEntitySlices newSlices = EntityLookup.this.moveEntity(this.entity);
+             if (newSlices == null) {
+                 // no new section, so didn't change sections
 diff --git a/io/papermc/paper/redstone/RedstoneWireTurbo.java b/io/papermc/paper/redstone/RedstoneWireTurbo.java
 index f7820568b78f630e4d234d3dfb36c2167149777a..d0f747c183e55f5c7da61d8e3d09b5811c13eefd 100644
 --- a/io/papermc/paper/redstone/RedstoneWireTurbo.java
